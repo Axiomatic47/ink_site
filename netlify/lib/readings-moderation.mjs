@@ -4,7 +4,7 @@
 // privately. Reject → gone. The caller has already authenticated; every POST
 // must carry the session's CSRF token.
 import { openStore } from './readings-store.mjs';
-import { FORM_NAME, toPending, toPublished, problems, today, escapeHtml as h } from './readings-format.mjs';
+import { FORM_NAME, toPending, validId, toPublished, problems, today, escapeHtml as h } from './readings-format.mjs';
 import { page, redirect, flashFrom } from './admin-ui.mjs';
 import { writeAudit, recentAudit } from './audit.mjs';
 
@@ -42,6 +42,7 @@ export async function importFromForms(store, actor = 'console', req = null) {
   let n = 0;
   for (const s of subs) {
     const id = String(s.id);
+    if (!validId(s.id)) continue; // WS-01
     if (await store.get(`pending/${id}`) || await store.get(`decided/${id}`)) continue;
     const rec = toPending(s);
     await store.set(`pending/${id}`, rec);

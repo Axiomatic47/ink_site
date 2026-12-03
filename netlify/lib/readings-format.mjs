@@ -6,6 +6,9 @@
 // Nothing else ever leaves here for publication. Contact stays on the pending record.
 
 export const FORM_NAME = 'open-reading';
+// WS-01 (SECURITY.md): a submission's id becomes a store key (`pending/<id>`), and the store puts a key into a
+// URL as it is, where `..` folds. An id is letters, digits, `_` and `-` only, so it is never a path.
+export const validId = id => (typeof id === 'string' || typeof id === 'number') && /^[A-Za-z0-9_-]{1,64}$/.test(String(id));
 export const LETTERS = ['A', 'B', 'C', 'D'];
 
 const on = v => v === 'on' || v === true || v === 'true';

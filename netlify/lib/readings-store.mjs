@@ -68,16 +68,23 @@ export async function blobsClient(name = STORE_NAME) {
 }
 const blobStore = () => blobsClient(STORE_NAME);
 
+// WS-01: the Blobs client puts a key into a URL as it is, and a URL folds `.` and `..`: `pending/../approved/x`
+// is `approved/x`, and two of them leave the store. No key with an empty, `.` or `..` segment passes here.
+export function safeKey(key) {
+  if (typeof key !== 'string' || !key || key.length > 500 || key.split('/').some(seg => seg === '' || seg === '.' || seg === '..')) throw new Error('store: refused key');
+  return key;
+}
+
 const wrapBlobs = s => ({
   kind: 'blobs',
-  async get(key) { return (await s.get(key, { type: 'json' })) ?? null; },
-  async set(key, obj) { await s.setJSON(key, obj); },
-  async del(key) { await s.delete(key); },
+  async get(key) { return (await s.get(safeKey(key), { type: 'json' })) ?? null; },
+  async set(key, obj) { await s.setJSON(safeKey(key), obj); },
+  async del(key) { await s.delete(safeKey(key)); },
   async list(prefix) { const { blobs } = await s.list({ prefix }); return blobs.map(b => b.key); },
 });
 
 function localStore(dir = localDir(), readonly = false) {
-  const file = key => join(dir, key.replace(/\//g, '__') + '.json');
+  const file = key => join(dir, safeKey(key).replace(/\//g, '__') + '.json');
   return {
     kind: readonly ? 'local-empty' : `local:${dir}`,
     async get(key) { return !readonly && existsSync(file(key)) ? JSON.parse(readFileSync(file(key), 'utf8')) : null; },

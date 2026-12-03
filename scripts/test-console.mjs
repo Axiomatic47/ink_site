@@ -34,6 +34,12 @@ await check('event: same id again is seen', async () => assert.equal((await onSu
 await check('event: bare {form_name,data} body accepted', async () => assert.equal((await onSubmission({ body: JSON.stringify(payload) })).body, 'seen'));
 await check('event: bad JSON → 400', async () => assert.equal((await onSubmission({ body: 'nope' })).statusCode, 400));
 await check('event: other form ignored', async () => assert.equal((await onSubmission({ body: JSON.stringify({ payload: { ...payload, form_name: 'contact' } }) })).body, 'ignored'));
+// WS-01: an id that is a path is refused before any store is opened, and the store's own wrapper refuses the key
+for (const badId of ['../approved/x', '../../analytics/salt', 'a/b', '.', '', 'x'.repeat(65)]) {
+  const rBad = await onSubmission({ body: JSON.stringify({ payload: { ...payload, id: badId } }) });
+  await check(`event: id ${JSON.stringify(badId).slice(0, 24)} is refused (400), nothing written`, async () => { assert.equal(rBad.statusCode, 400); assert.equal(rBad.body, 'bad id'); assert.equal((await (await openStore()).list('approved/')).length, 0); });
+}
+await check('store: a key with a `..`, `.` or empty segment is refused by the wrapper itself', async () => { for (const k of ['pending/../approved/x', 'pending//x', './x', '']) await assert.rejects(async () => (await openStore()).set(k, {}), /refused key/); });
 process.env.AWS_LAMBDA_FUNCTION_NAME = 'submission-created';
 const r500 = await quiet(() => onSubmission({ body: JSON.stringify({ payload: { ...payload, id: 'sub-2' } }) }));
 await check('event: in a function with no Blobs → 500 naming Blobs, never a local write', () => { assert.equal(r500.statusCode, 500); assert.match(r500.body, /Netlify Blobs/); });

@@ -12,7 +12,7 @@
 // this function alone.
 import { connectLambda } from '@netlify/blobs';
 import { openStore } from '../lib/readings-store.mjs';
-import { FORM_NAME, toPending } from '../lib/readings-format.mjs';
+import { FORM_NAME, toPending, validId } from '../lib/readings-format.mjs';
 import { writeAudit } from '../lib/audit.mjs';
 
 // A legacy handler(event) function is NOT handed a configured Blobs client. The
@@ -34,6 +34,7 @@ export const handler = async (event) => {
   try { body = JSON.parse(event?.body || '{}'); } catch { return { statusCode: 400, body: 'bad payload' }; }
   const s = body?.payload ?? (body?.form_name ? body : null);
   if (!s || s.form_name !== FORM_NAME) return { statusCode: 200, body: 'ignored' };
+  if (!validId(s.id)) return { statusCode: 400, body: 'bad id' }; // WS-01: before any store is opened
   try {
     const via = connectBlobs(event);
     if (via === 'none' && process.env.NETLIFY === 'true') console.warn(`submission-created: no Blobs credentials on this invocation (event keys: ${Object.keys(event || {}).join(',')}; header keys: ${Object.keys(event?.headers || {}).join(',')})`);

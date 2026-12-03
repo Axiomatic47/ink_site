@@ -14,24 +14,24 @@
 // the deploy context (analytics-core.mjs storeNameFor): production writes
 // `analytics`, a branch deploy `analytics-branch-deploy`, a preview
 // `analytics-deploy-preview` — one site-wide Blobs namespace, three separate books.
-import { blobsClient, inBuild, inFunction } from './readings-store.mjs';
+import { blobsClient, inBuild, inFunction, safeKey } from './readings-store.mjs';
 import { memoryBlobs } from './analytics-memstore.mjs';
 import { storeNameFor } from './analytics-core.mjs';
 
 /** { kind, get, getWithEtag, set(key, obj, {onlyIfNew|onlyIfMatch}) → {modified, etag}, del, list(prefix) → keys[] } */
 export const wrapBlobs = (s, kind = 'blobs') => ({
   kind,
-  async get(key) { return (await s.get(key, { type: 'json' })) ?? null; },
+  async get(key) { return (await s.get(safeKey(key), { type: 'json' })) ?? null; },
   async getWithEtag(key) {
-    const r = await s.getWithMetadata(key, { type: 'json' });
+    const r = await s.getWithMetadata(safeKey(key), { type: 'json' });
     return r ? { value: r.data, etag: r.etag } : null;
   },
   async set(key, obj, opts = {}) {
-    const r = await s.setJSON(key, obj, opts);
+    const r = await s.setJSON(safeKey(key), obj, opts);
     // an older client returns nothing from set(): treat the write as done, unconditionally
     return r && typeof r.modified === 'boolean' ? r : { modified: true, etag: r?.etag };
   },
-  async del(key) { await s.delete(key); },
+  async del(key) { await s.delete(safeKey(key)); },
   async list(prefix) {
     const { blobs } = await s.list({ prefix });
     return blobs.map(b => b.key);
