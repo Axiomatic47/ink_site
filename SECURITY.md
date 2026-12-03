@@ -43,6 +43,7 @@ decision recorded.
 | WS-05 | Low | The sign-in's return address is built from the request's `Host` unless `ADMIN_HOST` is set | Open |
 | WS-06 | Low | The hit beacon writes one record for every POST, with no limit | Open |
 | WS-07 | Info | Sign-out is a plain GET; a session cannot be ended from the server | Open |
+| WS-08 | High | A link can put markup into the review window's status line; it runs as the site, the console's session included | Open |
 
 ### WS-01: the form webhook's id
 
@@ -117,6 +118,29 @@ memory, and a ceiling on a day's records; past it the hit is dropped.
 `/admin/logout` is a GET with no token (`netlify/functions/admin.mjs:85`): a link on another page signs the owner out,
 which is a nuisance and nothing more. The session is a signed cookie good for eight hours; nothing ends it from the
 server but a change of the signing secret. Recorded so that it is a decision.
+
+### WS-08 (High): the review window's status line (second pass, 2 Dec 2026, at `8df9eed`)
+
+The vendored review window (`public/casereview/vendor/casereview.js`, mounted at `/kirchner-v-ellison`) restores its state from
+the address: `?casereview=doc=<id>&right=<id>` (`:342`, `:1275`). When `right` is not in the registry, `openRight`
+says so with the id as given (`:780`) and `says` writes its argument as HTML (`:1136`, `el.innerHTML = html`); the
+"could not open" line (`:812`) is the same. Every other caller escapes. So a link to `/kirchner-v-ellison` whose `right` holds an
+element with an event handler makes the visitor's browser run that handler on this site's address, and the policy's
+`'unsafe-inline'` lets it.
+
+What it reaches here. For any visitor: the page they see, so words the owner never wrote under the site's name, or
+any link or button on that page pointed elsewhere. For the owner while signed in to the console: the `ink_admin`
+cookie is `SameSite=Strict`, which keeps it off the first request from another site, but a request the page itself
+then makes to `/admin` is the site's own and carries it; the script can read the console's page, the token in it, and
+post as the console for the session's eight hours.
+
+The line is the Studio's (`ourstudio_frontend/ui/js/deck/casereview.js:915`; OS-12 in the Studio's record) and
+stands in the copy on kirchnervjohnson.com too (KJ-01 there).
+
+**Remedy.** In the Studio's source: `esc(id)` at the first line, `esc(doc.label || id)` and
+`esc(String(e.message || e))` at the second, with a row in the window's page harness; then the vendor sync here and
+a deploy. Until then the console is used in a private window that opens nothing else. Read by source; not run in a
+browser, and nothing was sent to the site.
 
 ## Best practice, beyond the findings
 
