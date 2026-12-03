@@ -37,13 +37,13 @@ decision recorded.
 
 | Id | Severity | Finding | Status |
 |---|---|---|---|
-| WS-01 | High if the function answers a direct POST (not tried), else Low | The form webhook writes any key of the site's private stores: the id it is sent becomes a path | Open |
-| WS-03 | Low | The pages' policy allows inline script | Open |
+| WS-01 | High if the function answers a direct POST (not tried), else Low | The form webhook writes any key of the site's private stores: the id it is sent becomes a path | Remedies 1 and 3 fixed `4a8e746`; remedy 2 open; the direct POST still not tried |
+| WS-03 | Low | The pages' policy allows inline script | Part: `object-src 'none'` `4a8e746`; the hashes open |
 | WS-04 | Low | The emergency passphrase has a delay and no count of tries | Open |
 | WS-05 | Low | The sign-in's return address is built from the request's `Host` unless `ADMIN_HOST` is set | Open |
 | WS-06 | Low | The hit beacon writes one record for every POST, with no limit | Open |
 | WS-07 | Info | Sign-out is a plain GET; a session cannot be ended from the server | Open |
-| WS-08 | High | A link can put markup into the review window's status line; it runs as the site, the console's session included | Open |
+| WS-08 | High | A link can put markup into the review window's status line; it runs as the site, the console's session included | Fixed `ed5e683` (the Studio's `b42c8eaf4`, synced); live when `main` is deployed |
 
 ### WS-01: the form webhook's id
 
