@@ -158,7 +158,7 @@ function fixtureSource(base) {
 }
 export function pickSource() {
   const fx = new URLSearchParams(location.search).get('crfixture');
-  return fx ? fixtureSource(fx) : apiSource();
+  return fx && /^\/(?!\/)/.test(fx) ? fixtureSource(fx) : apiSource();   // OS-12: a path of this host only
 }
 
 /** The links answer, whatever its shape: TSV text, or {rows, problems, tsv}. */
@@ -777,7 +777,7 @@ function setRightPassage(S, page, box) {
  *  and the shell opens into that tab's state; five pinned refuses in words. The bar records the open. */
 async function openRight(id, opts = {}) {
   const doc = st.byId.get(id);
-  if (!doc) { says(`${id} is not in the registry — nothing opened.`, 'bad'); return false; }
+  if (!doc) { says(`${esc(id)} is not in the registry — nothing opened.`, 'bad'); return false; }
   // a row this host does not serve (publish link | hold, path null — the site bundle): core's words, no fetch (the Studio's rows carry paths)
   // — a RECORDING (§ 5.5: embed on the doc) is never a file; its tab is the player, so the publish word does not refuse it
   if (!isVideoDoc(doc)) { const away = publishedAway(doc); if (away) { sayParts(away); return false; } }
@@ -809,7 +809,7 @@ async function openInto(S, id, opts = {}) {
   if (!same) {
     S.links = null; S.units = null; S.boxesByPage = new Map(); S.passage = new Map(); S.stale = false;
     try { const o = await S.pane.open(st.source.fileUrl(id)); if (!o || S.id !== id) return false; }
-    catch (e) { if (S === st.right) says(`${doc.label || id}: could not open — ${e.message || e}`, 'bad'); return false; }
+    catch (e) { if (S === st.right) says(`${esc(doc.label || id)}: could not open — ${esc(String(e && e.message || e))}`, 'bad'); return false; }
   }
   const pages = opts.marked || [];
   S.pane.setMarked(pages);
